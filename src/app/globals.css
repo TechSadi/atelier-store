@@ -1,26 +1,549 @@
 @import "tailwindcss";
 
+/*
+ * Atelier design system
+ * ---------------------------------------------------------------------------
+ * Principles (luxury-retail reference, reinterpreted):
+ *  1. Monochrome UI. Black ink on white. Colour comes from photography, never
+ *     from chrome. One functional accent each for sale/error and success.
+ *  2. Quiet, small type. One sans family. Hierarchy comes from case, weight
+ *     and spacing, not from size jumps. Uppercase + tracking = actions/labels.
+ *  3. Square geometry. No radii, no shadows. Structure is drawn with 1px
+ *     hairlines and soft off-white image tiles.
+ *  4. Edge-to-edge media. Product grids and heroes run full-bleed; text sits
+ *     inside a responsive gutter (16 → 24 → 40 → 64px).
+ *  5. Generous vertical air, tight horizontal density.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Runtime variables (change per breakpoint, exposed to Tailwind below)
+ * ------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --gutter: 1rem; /* 16px */
+  --header-h: 3.5rem; /* 56px */
+  --announcement-h: 2.25rem; /* 36px */
+  --section-y: 3rem; /* 48px */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (width >= 48rem) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --gutter: 1.5rem; /* 24px */
+    --section-y: 4rem;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (width >= 64rem) {
+  :root {
+    --gutter: 2.5rem; /* 40px */
+    --header-h: 4.5rem; /* 72px */
+    --announcement-h: 2.5rem;
+    --section-y: 5rem;
+  }
+}
+
+@media (width >= 80rem) {
+  :root {
+    --gutter: 4rem; /* 64px */
+    --section-y: 6rem;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Tokens
+ * ------------------------------------------------------------------------- */
+@theme {
+  /* Colour: ink & surfaces */
+  --color-ink: #000000;
+  --color-ink-soft: #3d3d3d; /* secondary body copy */
+  --color-ink-muted: #6e6e6e; /* inactive nav, meta (AA on white & surface) */
+  --color-ink-faint: #a3a3a3; /* disabled, placeholders */
+  --color-canvas: #ffffff;
+  --color-surface: #f8f8f8; /* product image tiles */
+  --color-surface-strong: #ececec; /* announcement bar, skeletons */
+  --color-line: #e3e3e3; /* hairline dividers */
+  --color-line-strong: #000000;
+  --color-inverse: #ffffff; /* text/buttons over imagery */
+  --color-scrim: rgb(0 0 0 / 0.4); /* overlays behind drawers/modals */
+
+  /* Colour: functional (used sparingly) */
+  --color-sale: #a8201a;
+  --color-error: #a8201a;
+  --color-success: #2d5f3f;
+
+  /* Breakpoints (Tailwind defaults + very wide screens) */
+  --breakpoint-3xl: 120rem; /* 1920px */
+
+  /* Type scale: deliberately compact */
+  --text-2xs: 0.6875rem; /* 11px: badges, legal */
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem; /* 12px: labels, buttons, product meta */
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem; /* 13px: product names, nav */
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem; /* 14px: body copy */
+  --text-base--line-height: 1.375rem;
+  --text-md: 1rem; /* 16px: section titles */
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.25rem; /* 20px: page titles (mobile) */
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.75rem; /* 28px: page titles (desktop) */
+  --text-xl--line-height: 2.25rem;
+  --text-2xl: 2.5rem; /* 40px: editorial */
+  --text-2xl--line-height: 1.1;
+  --text-display: clamp(2.5rem, 1.5rem + 4vw, 5.5rem); /* hero statements */
+  --text-display--line-height: 1;
+
+  --tracking-label: 0.06em; /* uppercase buttons, active nav */
+  --tracking-wordmark: 0.32em;
+
+  /* Containers */
+  --container-page: 120rem; /* 1920: outer cap, media stays full-bleed */
+  --container-content: 80rem; /* 1280: text-led pages */
+  --container-narrow: 45rem; /* 720: forms, checkout steps */
+  --container-prose: 40rem; /* 640: long copy */
+
+  /* Motion */
+  --ease-luxe: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: var(--ease-luxe);
+
+  /* Elevation: only overlays get a shadow */
+  --shadow-overlay: 0 0 2rem rgb(0 0 0 / 0.08);
+}
+
+/* Tokens that read runtime variables or next/font variables */
+@theme inline {
+  --font-sans: var(--font-atelier-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-atelier-display), ui-serif, Georgia, serif;
+
+  --spacing-gutter: var(--gutter);
+  --spacing-header: var(--header-h);
+  --spacing-announcement: var(--announcement-h);
+  --spacing-section: var(--section-y);
+}
+
+/* ---------------------------------------------------------------------------
+ * Base
+ * ------------------------------------------------------------------------- */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+  }
+
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 400;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-inverse);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  input,
+  select,
+  textarea {
+    border-radius: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Components: buttons, links, form fields
+ * In the components layer so utilities can still override them.
+ * ------------------------------------------------------------------------- */
+@layer components {
+  /* Buttons: square, uppercase, tracked. Compose .btn + a variant. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem; /* 48px touch target */
+    padding-inline: 1.5rem;
+    border: 1px solid transparent;
+    font-size: var(--text-xs);
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition-property: background-color, color, border-color, opacity;
+    transition-duration: var(--default-transition-duration);
+    transition-timing-function: var(--ease-luxe);
+
+    &:disabled,
+    &[aria-disabled="true"] {
+      pointer-events: none;
+      background-color: var(--color-surface-strong);
+      border-color: var(--color-surface-strong);
+      color: var(--color-ink-faint);
+    }
+  }
+
+  .btn-primary {
+    background-color: var(--color-ink);
+    color: var(--color-inverse);
+    &:hover {
+      background-color: var(--color-ink-soft);
+      border-color: var(--color-ink-soft);
+    }
+  }
+
+  .btn-secondary {
+    background-color: transparent;
+    border-color: var(--color-line-strong);
+    color: var(--color-ink);
+    &:hover {
+      background-color: var(--color-ink);
+      color: var(--color-inverse);
+    }
+  }
+
+  /* White block for use on top of photography */
+  .btn-inverse {
+    background-color: var(--color-inverse);
+    color: var(--color-ink);
+    &:hover {
+      background-color: var(--color-surface-strong);
+    }
+  }
+
+  .btn-sm {
+    min-height: 2.25rem;
+    padding-inline: 1rem;
+    font-size: var(--text-2xs);
+  }
+
+  .btn-lg {
+    min-height: 3.5rem;
+    padding-inline: 2rem;
+  }
+
+  .btn-block {
+    display: flex;
+    width: 100%;
+  }
+
+  /* Square icon button (cart, account, search, menu) */
+  .btn-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: inherit;
+    cursor: pointer;
+    transition: opacity var(--default-transition-duration) var(--ease-luxe);
+    &:hover {
+      opacity: 0.6;
+    }
+  }
+
+  /* Links: underline is the affordance; hover removes it. */
+  .link {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--default-transition-duration)
+      var(--ease-luxe);
+    &:hover {
+      text-decoration-color: transparent;
+    }
+  }
+
+  /* Quiet link: no underline until hover (footer, secondary nav) */
+  .link-quiet {
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--default-transition-duration)
+      var(--ease-luxe);
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* Category / filter navigation: muted by default, ink + caps when active */
+  .nav-link {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    white-space: nowrap;
+    transition: color var(--default-transition-duration) var(--ease-luxe);
+    &:hover {
+      color: var(--color-ink);
+    }
+    &[aria-current="page"],
+    &[data-active="true"] {
+      color: var(--color-ink);
+      font-weight: 600;
+      letter-spacing: var(--tracking-label);
+      text-transform: uppercase;
+    }
+  }
+
+  /* Form field: bottom hairline only, square */
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--color-line-strong);
+    font-size: var(--text-base);
+    color: var(--color-ink);
+    &::placeholder {
+      color: var(--color-ink-faint);
+    }
+    &:focus-visible {
+      outline: none;
+      border-bottom-width: 2px;
+    }
+    &[aria-invalid="true"] {
+      border-bottom-color: var(--color-error);
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Typography roles (utilities, so they accept variants: `lg:text-title`)
+ * ------------------------------------------------------------------------- */
+
+/* Uppercase micro-label: buttons, active tabs, section kickers */
+@utility text-label {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+/* Small grey meta: counts, breadcrumbs, badges ("Personalize", "New") */
+@utility text-meta {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+  color: var(--color-ink-muted);
+}
+
+/* Page title: 20px mobile → 28px desktop, regular weight */
+@utility text-title {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 400;
+  @media (width >= 64rem) {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+  }
+}
+
+/* Editorial / hero statement */
+@utility text-display {
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Brand wordmark: wide-tracked serif caps */
+@utility wordmark {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wordmark);
+  text-transform: uppercase;
+  /* compensate trailing tracking so it centres optically */
+  margin-right: calc(var(--tracking-wordmark) * -1);
+}
+
+/* ---------------------------------------------------------------------------
+ * Layout primitives
+ * ------------------------------------------------------------------------- */
+
+/* Full-width page frame with responsive gutter (headers, toolbars, footers) */
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Centred column for text-led pages (account, about, PDP details) */
+@utility container-content {
+  width: 100%;
+  max-width: calc(var(--container-content) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Forms, checkout, auth */
+@utility container-narrow {
+  width: 100%;
+  max-width: calc(var(--container-narrow) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Break out of any container to the viewport edges */
+@utility full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Consistent vertical rhythm between page sections */
+@utility section {
+  padding-block: var(--section-y);
+}
+
+/* Hairline rules */
+@utility hairline-t {
+  border-top: 1px solid var(--color-line);
+}
+@utility hairline-b {
+  border-bottom: 1px solid var(--color-line);
+}
+
+/*
+ * Product grid: edge-to-edge, 2 → 3 → 4 columns, 2px seams between tiles.
+ * Children may span 2 columns/rows for editorial "story" tiles.
+ */
+@utility grid-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  @media (width >= 48rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (width >= 80rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Product image tile: off-white field, product contained & centred.
+ * Portrait on phones, near-square on larger screens. */
+@utility tile-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background-color: var(--color-surface);
+  @media (width >= 48rem) {
+    aspect-ratio: 1 / 1;
+  }
+  & > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply; /* lets white-background packshots melt into the tile */
+  }
+}
+
+/* Text block under a product tile */
+@utility tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 2.5rem;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  @media (width >= 64rem) {
+    gap: 1.25rem;
+    padding-bottom: 3.5rem;
+  }
+}
+
+/* Full-bleed hero: tall on desktop, ~2/3 screen on mobile */
+@utility hero {
+  position: relative;
+  display: grid;
+  min-height: 65svh;
+  overflow: hidden;
+  color: var(--color-inverse);
+  @media (width >= 64rem) {
+    min-height: 100svh;
+  }
+  & > img,
+  & > video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Bottom gradient so overlaid text stays legible on any photograph */
+@utility scrim-b {
+  background-image: linear-gradient(to top, rgb(0 0 0 / 0.45), transparent 45%);
+}
+
+/* Horizontal scroller for category tabs / chips; hides scrollbar */
+@utility scroll-x {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+}
+
+/* Three-zone header: utility | centred wordmark | actions */
+@utility header-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--header-h);
+  & > :last-child {
+    justify-self: end;
+  }
 }
